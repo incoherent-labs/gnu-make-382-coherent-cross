@@ -7,7 +7,7 @@ Required dependencies for building under FreeBSD 13.x or 14.x:
 * Coherent r14f header tree (requires BIGGEST_ALIGNMENT, PATH_MAX, and wchar_t fixes not found in stock 4.2.14/r14)
 * Coherent r14f libc.a (requires closedir and exit patches)
 * GNU Make for FreeBSD (verified with 4.4.1)
-
+* GNU Bash 2.x for Coherent (for advanced smoke tests)
 
 ### Header tree check
 ```sh
@@ -83,12 +83,23 @@ cd / && gzip -dc coh_gmk1.tgz | tar xf -
 > in your $PATH can cause adverse effects, so it is instead advisable to create a link (`ln`) or copy (`cp`)
 > using the name `gmake` instead.  Coherent 4.2.x has **no symbolic link support**, so hard links are required.
 
-### Target machine smoke test
+### Target machine simple smoke test
 ```sh
 gmake --version
 gmake -f /dev/null              # "No targets.  Stop." and exit status 2, not a crash
 printf 'all:\n\t@echo hi\n' > /tmp/M && gmake -f /tmp/M        # prints: hi
 gmake -p -f /dev/null | grep 'Load='                           # database prints, numbers sane
+```
+
+### Target machine advanced smoke test
+`gmk-smoke.sh` tests your `make` executable using 121 checks and 15 measurements under Coherent. It
+uses a scratch directory in `$TMPDIR` (default`/tmp`) that is removed at the end.
+
+```sh
+bash gmk-smoke.sh                       # tests /usr/local/bin/make
+bash gmk-smoke.sh /path/to/make         # tests that make instead
+bash gmk-smoke.sh ./make.a ./make.b     # several at once; a bare name is looked up on PATH
+QUICK=1 bash gmk-smoke.sh               # skips the slow sweeps
 ```
 
 > [!IMPORTANT]
@@ -104,6 +115,6 @@ gmake -p -f /dev/null | grep 'Load='                           # database prints
 > * Recipes run under `/bin/sh`, MWC's shell, which has parser quirks (for example `$"`
 > inside a double-quoted string opens a new string). Set `SHELL` to bash if a
 > recipe trips one.
-> * `getloadavg()` is make's generic fallback (`HAVE_GETLOADAVG` undefined; no
+> * `getloadavg()` is `make`'s generic fallback (`HAVE_GETLOADAVG` undefined; no
 > load-average source on Coherent), so `-l` cannot be enforced. By the source,
-> make warns once and treats the load as 0. This was not run on the target.
+> `make` warns once and treats the load as 0.
