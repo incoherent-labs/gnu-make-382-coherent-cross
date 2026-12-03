@@ -1,0 +1,56 @@
+diff -urN a/arscan.c b/arscan.c
+--- a/arscan.c	2010-07-12 18:20:32.000000000 -0700
++++ b/arscan.c	2026-07-05 11:05:41.000000000 -0700
+@@ -218,6 +218,14 @@
+ #undef	M_XENIX
+ #endif
+ 
++#ifdef __COHERENT__
++/* Coherent ar.h provides OLD_ARMAG/old_ar_hdr (2-byte binary magic),
++   same shape as XENIX archives -- reuse the M_XENIX code path. */
++# define M_XENIX
++# define ARMAG OLD_ARMAG
++# define ar_hdr old_ar_hdr
++#endif
++
+ /* On the sun386i and in System V rel 3, ar.h defines two different archive
+    formats depending upon whether you have defined PORTAR (normal) or PORT5AR
+    (System V Release 1).  There is no default, one or the other must be defined
+diff -urN a/config/config.sub b/config/config.sub
+--- a/config/config.sub	2010-07-27 22:42:11.000000000 -0700
++++ b/config/config.sub	2026-07-05 11:00:58.000000000 -0700
+@@ -1299,7 +1299,7 @@
+ 	      | -amigaos* | -amigados* | -msdos* | -newsos* | -unicos* | -aof* \
+ 	      | -aos* | -aros* \
+ 	      | -nindy* | -vxsim* | -vxworks* | -ebmon* | -hms* | -mvs* \
+-	      | -clix* | -riscos* | -uniplus* | -iris* | -rtu* | -xenix* \
++	      | -clix* | -riscos* | -uniplus* | -iris* | -rtu* | -xenix* | -coherent* \
+ 	      | -hiux* | -386bsd* | -knetbsd* | -mirbsd* | -netbsd* \
+ 	      | -openbsd* | -solidbsd* \
+ 	      | -ekkobsd* | -kfreebsd* | -freebsd* | -riscix* | -lynxos* \
+diff -urN a/glob/glob.h b/glob/glob.h
+--- a/glob/glob.h	2007-07-04 12:35:21.000000000 -0700
++++ b/glob/glob.h	2026-07-05 11:03:57.000000000 -0700
+@@ -48,7 +48,9 @@
+ 
+ /* We need `size_t' for the following definitions.  */
+ #ifndef __size_t
+-# if defined __FreeBSD__
++# if defined __COHERENT__
++  /* Coherent already typedefs __size_t via common/__size.h */
++# elif defined __FreeBSD__
+ #  define __size_t size_t
+ # else
+ #  if defined __GNUC__ && __GNUC__ >= 2
+diff -urN a/job.c b/job.c
+--- a/job.c	2010-07-24 01:27:50.000000000 -0700
++++ b/job.c	2026-07-05 11:06:02.000000000 -0700
+@@ -129,7 +129,7 @@
+ # endif /* Have wait3.  */
+ #endif /* Have waitpid.  */
+ 
+-#if !defined (wait) && !defined (POSIX)
++#if !defined (wait) && !defined (POSIX) && !defined (__COHERENT__)
+ int wait ();
+ #endif
+ 
