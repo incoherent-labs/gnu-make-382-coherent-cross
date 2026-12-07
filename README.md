@@ -25,7 +25,6 @@ i386-pc-coherent-gcc -c /tmp/chk.c -o /tmp/chk.o && echo PREFLIGHT OK
 
 ### Patch and build
 ```sh
-mkdir -p ~/build-make && cd ~/build-make
 fetch https://ftp.gnu.org/gnu/make/make-3.82.tar.bz2    # or copy it in
 md5 make-3.82.tar.bz2 | grep 1a11100f3c63fcf5753818e59d63088e && echo CORRECT SUM
 tar -xjf make-3.82.tar.bz2
@@ -43,7 +42,7 @@ export AR=$PREFIX/bin/i386-pc-coherent-ar
 export RANLIB=$PREFIX/bin/i386-pc-coherent-ranlib
 export COHLOCAL=/usr/local
 
-mkdir build && cd build
+mkdir -p ~/build-make && cd ~/build-make
 ../make-3.82/configure --host=i386-pc-coherent --prefix=$COHLOCAL CC=i386-pc-coherent-gcc
 
 gmake -C glob AR=$AR RANLIB=$RANLIB
@@ -69,13 +68,13 @@ strings make | grep -c "$HOME"                    # 0: no host paths baked in
 mkdir -p stage/usr/local/bin
 i386-pc-coherent-strip -o stage/usr/local/bin/make make
 chmod 511 stage/usr/local/bin/make                # Coherent's r-x--x--x convention
-tar --format ustar -czf - -C stage usr coh_gmk1.tgz
+tar -C stage -cvzf coh_gmk1.tgz usr               # pass --format=ustar for newer versions of tar 
 ```
 
 
 ### Install binary on target machine (as root)
 ```sh
-cd / && gzip -dc coh_gmk1.tgz | tar xf -
+cd / && gzip -dc /path/to/coh_gmk1.tgz | tar xf -
 ```
 
 > [!CAUTION]
@@ -85,10 +84,10 @@ cd / && gzip -dc coh_gmk1.tgz | tar xf -
 
 ### Target machine simple smoke test
 ```sh
-gmake --version
-gmake -f /dev/null              # "No targets.  Stop." and exit status 2, not a crash
-printf 'all:\n\t@echo hi\n' > /tmp/M && gmake -f /tmp/M        # prints: hi
-gmake -p -f /dev/null | grep 'Load='                           # database prints, numbers sane
+/usr/local/bin/make --version
+/usr/local/bin/make -f /dev/null              # "No targets.  Stop." and exit status 2, not a crash
+printf 'all:\n\t@echo hi\n' > /tmp/M && /usr/local/bin/make -f /tmp/M        # prints: hi
+/usr/local/bin/make -p -f /dev/null | grep 'Load='                           # database prints, numbers sane
 ```
 
 ### Target machine advanced smoke test
